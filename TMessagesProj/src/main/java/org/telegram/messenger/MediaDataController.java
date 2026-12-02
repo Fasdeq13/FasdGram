@@ -51,7 +51,6 @@ import androidx.core.graphics.drawable.IconCompat;
 
 import com.android.billingclient.api.ProductDetails;
 import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.utils.IntentsController;
 import com.exteragram.messenger.utils.chats.ChatSearchLocalFilter;
 import com.exteragram.messenger.utils.chats.ChatUtils;
 
@@ -5158,57 +5157,30 @@ public class MediaDataController extends BaseController {
         if (Build.VERSION.SDK_INT < 23) {
             return;
         }
-        int maxShortcuts = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ApplicationLoader.applicationContext) - 2;
-        if (maxShortcuts <= 0) {
-            maxShortcuts = 5;
-        }
+        final int available = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ApplicationLoader.applicationContext);
+        final int hintLimit = Math.max(0, (available > 0 ? available : 5) - 2);
         ArrayList<TLRPC.TL_topPeer> hintsFinal = new ArrayList<>();
         if (SharedConfig.passcodeHash.length() <= 0) {
-            for (int a = 0; a < hints.size(); a++) {
-                hintsFinal.add(hints.get(a));
-                if (hintsFinal.size() == maxShortcuts - 2) {
-                    break;
-                }
+            for (int i = 0; i < hints.size() && i < hintLimit; i++) {
+                hintsFinal.add(hints.get(i));
             }
         }
-        boolean recreateShortcuts = Build.VERSION.SDK_INT >= 30;
         Utilities.globalQueue.postRunnable(() -> {
             try {
+                Context context = ApplicationLoader.applicationContext;
+                ArrayList<String> outdated = new ArrayList<>();
+                int remainingHints = hintLimit;
+                for (ShortcutInfoCompat existing : ShortcutManagerCompat.getDynamicShortcuts(context)) {
+                    if (existing.getId().startsWith("did3_")) {
+                        outdated.add(existing.getId());
+                    } else if (!existing.getId().equals("compose")) {
+                        remainingHints--;
+                    }
+                }
+
                 if (SharedConfig.directShareHash == null) {
                     SharedConfig.directShareHash = UUID.randomUUID().toString();
                     ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE).edit().putString("directShareHash2", SharedConfig.directShareHash).apply();
-                }
-
-                ArrayList<String> shortcutsToUpdate = new ArrayList<>();
-                ArrayList<String> newShortcutsIds = new ArrayList<>();
-                ArrayList<String> shortcutsToDelete = new ArrayList<>();
-
-                if (recreateShortcuts) {
-                    ShortcutManagerCompat.removeAllDynamicShortcuts(ApplicationLoader.applicationContext);
-                } else {
-                    List<ShortcutInfoCompat> currentShortcuts = ShortcutManagerCompat.getDynamicShortcuts(ApplicationLoader.applicationContext);
-                    if (currentShortcuts != null && !currentShortcuts.isEmpty()) {
-                        newShortcutsIds.add("compose");
-                        if (PluginsController.isPluginEngineSupported()) newShortcutsIds.add("plugins_safemode");
-                        for (int a = 0; a < hintsFinal.size(); a++) {
-                            TLRPC.TL_topPeer hint = hintsFinal.get(a);
-                            newShortcutsIds.add("did3_" + MessageObject.getPeerId(hint.peer));
-                        }
-                        for (int a = 0; a < currentShortcuts.size(); a++) {
-                            String id = currentShortcuts.get(a).getId();
-                            if (!newShortcutsIds.remove(id)) {
-                                shortcutsToDelete.add(id);
-                            }
-                            shortcutsToUpdate.add(id);
-                        }
-                        if (newShortcutsIds.isEmpty() && shortcutsToDelete.isEmpty()) {
-                            return;
-                        }
-                    }
-
-                    if (!shortcutsToDelete.isEmpty()) {
-                        ShortcutManagerCompat.removeDynamicShortcuts(ApplicationLoader.applicationContext, shortcutsToDelete);
-                    }
                 }
 
                 Intent intent = new Intent(ApplicationLoader.applicationContext, LaunchActivity.class);
@@ -5217,54 +5189,20 @@ public class MediaDataController extends BaseController {
                 ShortcutInfoCompat shortcut = new ShortcutInfoCompat.Builder(ApplicationLoader.applicationContext, "compose")
                         .setShortLabel(LocaleController.getString(R.string.NewConversationShortcut))
                         .setLongLabel(LocaleController.getString(R.string.NewConversationShortcut))
-                        .setIcon(IconCompat.createWithAdaptiveBitmap(UIUtil.drawableToBitmap(new CombinedDrawable(
+                        .setIcon(createRoundLauncherShortcutIcon(UIUtil.drawableToBitmap(new CombinedDrawable(
                                 UIUtil.createFabBackground(56, 0xFF58A3DD, 0xFF58A3DD),
                                 ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.floating_pencil).mutate()
                         ).setIconSize(dp(24), dp(24)), 192, 192)))
-                        .setRank(PluginsController.isPluginEngineSupported() ? 1 : 0)
+                        .setRank(0)
                         .setIntent(intent)
                         .build();
 
-                ShortcutInfoCompat safeModeShortcut = null;
-                if (PluginsController.isPluginEngineSupported()) {
-                    Intent safeModeIntent = new Intent(ApplicationLoader.applicationContext, LaunchActivity.class);
-                    safeModeIntent.setAction(IntentsController.SAFE_MODE_INTENT);
-                    safeModeShortcut = new ShortcutInfoCompat.Builder(ApplicationLoader.applicationContext, "plugins_safemode")
-                            .setShortLabel(LocaleController.getString(R.string.PluginsSafeMode))
-                            .setLongLabel(LocaleController.getString(R.string.PluginsSafeModeShortcut))
-                            .setIcon(IconCompat.createWithAdaptiveBitmap(UIUtil.drawableToBitmap(new CombinedDrawable(
-                                    UIUtil.createFabBackground(56, 0xFF58A3DD, 0xFF58A3DD),
-                                    ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.plugins_safe_mode).mutate()
-                            ).setIconSize(dp(28), dp(28)), 192, 192)))
-                            .setRank(0)
-                            .setIntent(safeModeIntent)
-                            .build();
-                }
-                if (recreateShortcuts) {
-                    if (safeModeShortcut != null) ShortcutManagerCompat.pushDynamicShortcut(ApplicationLoader.applicationContext, safeModeShortcut);
-                    ShortcutManagerCompat.pushDynamicShortcut(ApplicationLoader.applicationContext, shortcut);
-                } else {
-                    if (safeModeShortcut != null) {
-                        if (shortcutsToUpdate.contains("safemode")) {
-                            ShortcutManagerCompat.updateShortcuts(ApplicationLoader.applicationContext, Collections.singletonList(safeModeShortcut));
-                        } else {
-                            ShortcutManagerCompat.addDynamicShortcuts(ApplicationLoader.applicationContext, Collections.singletonList(safeModeShortcut));
-                        }
-                    }
-                    arrayList.add(shortcut);
-                    if (shortcutsToUpdate.contains("compose")) {
-                        ShortcutManagerCompat.updateShortcuts(ApplicationLoader.applicationContext, arrayList);
-                    } else {
-                        ShortcutManagerCompat.addDynamicShortcuts(ApplicationLoader.applicationContext, arrayList);
-                    }
-                    arrayList.clear();
-                }
-
+                arrayList.add(shortcut);
 
                 HashSet<String> category = new HashSet<>(1);
                 category.add(SHORTCUT_CATEGORY);
 
-                for (int a = 0; a < hintsFinal.size(); a++) {
+                for (int a = 0; a < hintsFinal.size() && a < remainingHints; a++) {
                     Intent shortcutIntent = new Intent(ApplicationLoader.applicationContext, OpenChatReceiver.class);
                     TLRPC.TL_topPeer hint = hintsFinal.get(a);
 
@@ -5343,36 +5281,41 @@ public class MediaDataController extends BaseController {
                     ShortcutInfoCompat.Builder builder = new ShortcutInfoCompat.Builder(ApplicationLoader.applicationContext, id)
                             .setShortLabel(name)
                             .setLongLabel(name)
-                            .setRank(1 + a + (safeModeShortcut != null ? 1 : 0))
+                            .setRank(1 + a)
                             .setIntent(shortcutIntent);
                     if (SharedConfig.directShare) {
                         builder.setCategories(category);
                     }
                     if (bitmap != null) {
-                        builder.setIcon(IconCompat.createWithAdaptiveBitmap(bitmap));
+                        builder.setIcon(IconCompat.createWithBitmap(bitmap));
                     } else {
-                        builder.setIcon(IconCompat.createWithAdaptiveBitmap(UIUtil.drawableToBitmap(new CombinedDrawable(
+                        builder.setIcon(createRoundLauncherShortcutIcon(UIUtil.drawableToBitmap(new CombinedDrawable(
                                 UIUtil.createFabBackground(64, 0xFF58A3DD, 0xFF58A3DD),
                                 ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.mini_reply_user).mutate()
                         ).setIconSize(dp(32), dp(32)), 192, 192)));
                     }
 
-                    if (recreateShortcuts) {
-                        ShortcutManagerCompat.pushDynamicShortcut(ApplicationLoader.applicationContext, builder.build());
-                    } else {
-                        arrayList.add(builder.build());
-                        if (shortcutsToUpdate.contains(id)) {
-                            ShortcutManagerCompat.updateShortcuts(ApplicationLoader.applicationContext, arrayList);
-                        } else {
-                            ShortcutManagerCompat.addDynamicShortcuts(ApplicationLoader.applicationContext, arrayList);
-                        }
-                        arrayList.clear();
-                    }
+                    arrayList.add(builder.build());
+                    outdated.remove(id);
                 }
+                if (!outdated.isEmpty()) {
+                    ShortcutManagerCompat.removeDynamicShortcuts(context, outdated);
+                }
+                ShortcutManagerCompat.addDynamicShortcuts(context, arrayList);
             } catch (Throwable e) {
                 FileLog.e("Failed to create shortcuts", e);
             }
         });
+    }
+
+    private static IconCompat createRoundLauncherShortcutIcon(Bitmap bitmap) {
+        final int width = bitmap.getWidth();
+        final int height = bitmap.getHeight();
+        final Bitmap round = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        paint.setShader(new android.graphics.BitmapShader(bitmap, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP));
+        new Canvas(round).drawCircle(width / 2f, height / 2f, Math.min(width, height) * .46f, paint);
+        return IconCompat.createWithBitmap(round);
     }
 
     private static final int TOP_PEER_TYPE_BOT_INLINE = 1;
@@ -5962,7 +5905,7 @@ public class MediaDataController extends BaseController {
                             avatarDrawable.setBounds(0, 0, size, size);
                             avatarDrawable.draw(canvas);
                         } else {
-                            BitmapShader shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                            BitmapShader shader = new BitmapShader(bitmap, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
                             if (roundPaint == null) {
                                 roundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                                 bitmapRect = new RectF();

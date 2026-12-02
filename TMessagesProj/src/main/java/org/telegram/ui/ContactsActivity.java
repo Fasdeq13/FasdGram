@@ -266,6 +266,16 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     }
 
     @Override
+    protected int getFasdMaterialSurfaceColorKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
+    protected View getFasdMaterialSurface() {
+        return fragmentView;
+    }
+
+    @Override
     public View createView(Context context) {
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);

@@ -288,6 +288,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     @Override
+    protected View getFasdMaterialSurface() {
+        return listView;
+    }
+
+    @Override
+    protected int getFasdMaterialSurfaceColorKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
     public View createView(Context context) {
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         setHasOwnBackground(true);
@@ -852,7 +862,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(-1, 0xFFE83030, 0xFFE83030, Theme.isCurrentThemeMonet() ? R.drawable.ic_foreground_solid : R.drawable.ic_foreground, getString(R.string.Preferences)));
+        items.add(SettingCell.Factory.of(-1, 0, 0, 0, getString(R.string.Preferences)));
 
         items.add(UItem.asShadow(null));
 

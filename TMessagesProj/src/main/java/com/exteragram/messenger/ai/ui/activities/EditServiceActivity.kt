@@ -34,6 +34,7 @@ import com.exteragram.messenger.preferences.BasePreferencesActivity
 import com.exteragram.messenger.preferences.utils.SettingsRegistry
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.text.LocaleUtils
+import org.telegram.messenger.browser.Browser
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.BotWebViewVibrationEffect
 import org.telegram.messenger.LocaleController
@@ -60,11 +61,13 @@ class EditServiceActivity @JvmOverloads constructor(
         PRESET_OPENAI,
         PRESET_OPENROUTER,
         PRESET_PERPLEXITY,
+        PRESET_CLAUDE,
         PRESET_CUSTOM,
         PASTE,
         SAVE,
         DELETE,
-        REASONING;
+        REASONING,
+        OPENAI_KEYS;
 
         val id: Int = ordinal + 1
     }
@@ -75,6 +78,7 @@ class EditServiceActivity @JvmOverloads constructor(
             ServicePreset("OpenAI", "https://api.openai.com/v1", "gpt-5.4-mini"),
             ServicePreset("OpenRouter", "https://openrouter.ai/api/v1", "openai/gpt-5.4-mini"),
             ServicePreset("Perplexity", "https://api.perplexity.ai/v1/agent", "perplexity/glm-5.3-flash"),
+            ServicePreset("Claude", "https://api.anthropic.com/v1", "claude-sonnet-4-6"),
             ServicePreset(null, null, null)
         )
     }
@@ -149,6 +153,7 @@ class EditServiceActivity @JvmOverloads constructor(
                 1 -> ServiceItem.PRESET_OPENAI.id
                 2 -> ServiceItem.PRESET_OPENROUTER.id
                 3 -> ServiceItem.PRESET_PERPLEXITY.id
+                4 -> ServiceItem.PRESET_CLAUDE.id
                 else -> ServiceItem.PRESET_CUSTOM.id
             }
             items.add(UItem.asRadio(itemId, getPresetTitle(i)).setChecked(i == selectedPresetIndex).setEnabled(!isTesting))
@@ -159,6 +164,9 @@ class EditServiceActivity @JvmOverloads constructor(
         items.add(UItem.asCustom(urlCell))
         items.add(UItem.asCustom(modelCell))
         items.add(UItem.asCustom(keyCell))
+        if (selectedPresetIndex == 1) {
+            items.add(uButton(ServiceItem.OPENAI_KEYS, getString(R.string.FasdOpenAiKeys), R.drawable.msg_openin, searchable = false))
+        }
         items.add(uCheck(ServiceItem.REASONING, reasoningText, reasoningEnabled, getString(R.string.AIReasoningInfo), searchable = false).apply {
             setEnabled(!isTesting)
         })
@@ -190,11 +198,13 @@ class EditServiceActivity @JvmOverloads constructor(
         if (isTesting || item.id <= 0 || item.id > ServiceItem.entries.size) return
         val clickedItem = ServiceItem.entries[item.id - 1]
         when (clickedItem) {
+            ServiceItem.OPENAI_KEYS -> Browser.openUrl(context, "https://platform.openai.com/api-keys")
             ServiceItem.PRESET_GEMINI -> applyPreset(0)
             ServiceItem.PRESET_OPENAI -> applyPreset(1)
             ServiceItem.PRESET_OPENROUTER -> applyPreset(2)
             ServiceItem.PRESET_PERPLEXITY -> applyPreset(3)
-            ServiceItem.PRESET_CUSTOM -> applyPreset(4)
+            ServiceItem.PRESET_CLAUDE -> applyPreset(4)
+            ServiceItem.PRESET_CUSTOM -> applyPreset(5)
             ServiceItem.PASTE -> {
                 val input = pasteInput ?: parseServiceInput(pasteString)
                 input?.let { applyParsedServiceInput(it) }

@@ -19,6 +19,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
+import com.exteragram.messenger.badges.BadgesController
 import com.exteragram.messenger.*
 import com.exteragram.messenger.translator.TranslationProviders
 import com.exteragram.messenger.translator.TranslatorUtils
@@ -67,7 +68,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         HIDE_ARCHIVE_FOLDER,
         ARCHIVE_ON_PULL,
         DISABLE_UNARCHIVE_SWIPE,
-        DISABLE_NOTIFICATION_DELAY;
+        DISABLE_NOTIFICATION_DELAY,
+        UPSTREAM_BADGES;
 
         val id: Int = ordinal + 1
     }
@@ -143,6 +145,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.addIf(!hideArchiveFolder, uCheck(GeneralItem.ARCHIVE_ON_PULL, getString(R.string.ArchiveOnPull), archiveOnPull, linkAlias = "archiveOnPull"))
         items.add(uCheck(GeneralItem.DISABLE_UNARCHIVE_SWIPE, getString(R.string.DisableUnarchiveSwipe), disableUnarchiveSwipe, linkAlias = "disableUnarchiveSwipe"))
         items.add(UItem.asShadow(getString(R.string.DisableUnarchiveSwipeInfo)))
+        items.add(uCheck(GeneralItem.UPSTREAM_BADGES, getString(R.string.FasdUpstreamBadges), fasdUpstreamBadges, linkAlias = "upstreamBadges"))
+        items.add(UItem.asShadow())
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -171,6 +175,10 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
                 handleFormatTimeWithSecondsClick()
             }
             GeneralItem.RELATIVE_LAST_SEEN -> toggleBooleanSettingAndRefresh(item) { relativeLastSeen = it }
+            GeneralItem.UPSTREAM_BADGES -> {
+                toggleBooleanSettingAndRefresh(item) { fasdUpstreamBadges = it }
+                BadgesController.refreshBadges()
+            }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.FILTER_ZALGO -> toggleBooleanSettingAndRefresh(item) { filterZalgo = it }

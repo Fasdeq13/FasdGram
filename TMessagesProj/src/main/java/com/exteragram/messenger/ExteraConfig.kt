@@ -207,7 +207,7 @@ private var configLoaded = false
 val backupKeys: Array<BackupItem> get() = registeredKeys.toTypedArray()
 
 // General
-var translationProvider by IntegerPref(0)
+var translationProvider by IntegerPref(1)
 var disableNumberRounding by BooleanPref(false)
 var formatTimeWithSeconds by BooleanPref(false)
 var relativeLastSeen by BooleanPref(false)
@@ -230,7 +230,7 @@ fun setProxyDisabledOn(condition: ProxyDisableCondition, disable: Boolean) {
     doNotUseProxy = if (disable) doNotUseProxy or condition.flag else doNotUseProxy and condition.flag.inv()
 }
 
-var customSavePath by StringPref("exteraGram")
+var customSavePath by StringPref("FasdGram")
 
 var doNotMarkAsNew = ArrayList<String>()
 var newFeaturesShowedAt = HashMap<String, Long>()
@@ -266,11 +266,13 @@ var sectionsSeparatedHeaders: Boolean
 var newLoadingStyle by BooleanPref(true)
 var newSliderStyle by BooleanPref(true)
 var newSwitchStyle by BooleanPref(true)
-var newChatHeaderStyle by BooleanPref(false)
+var newChatHeaderStyle by BooleanPref(true)
 var newNavigationBarStyle by BooleanPref(false)
-var newFabStyle by BooleanPref(false)
-var newProfileActionsStyle by BooleanPref(false)
-var newPlayerStyle by BooleanPref(false)
+var newFabStyle by BooleanPref(true)
+var newProfileActionsStyle by BooleanPref(true)
+var newPlayerStyle by BooleanPref(true)
+var fasdMaterialBackground by BooleanPref(false)
+var fasdUpstreamBadges by BooleanPref(false)
 var playerCoverColors by BooleanPref(false)
 var playerMiniCoverColors by BooleanPref(false)
 var lyricsOnline by BooleanPref(false)
@@ -430,13 +432,13 @@ val yandexSearchEngine = SearchEngine(
 )
 
 var pluginsEngine = false
-var pluginsDevMode by BooleanPref(false)
+var pluginsDevMode by BooleanPref(true)
 var pluginsSafeMode by BooleanPref(false)
 var pluginsCompactView by BooleanPref(false)
 var pluginsPySdkAutoUpdate by BooleanPref(false)
 var pluginsPySdkBetaVersions by BooleanPref(false)
-var pluginsDisableArtOpts by BooleanPref(false)
-var pluginsUnknownSources by BooleanPref(false)
+var pluginsDisableArtOpts by BooleanPref(true)
+const val pluginsUnknownSources = true
 var pluginsStaticAnalysis by BooleanPref(true)
 var pinnedPlugins by StringSetPref(emptySet())
 var useSystemIconShape by BooleanPref(true)
@@ -521,7 +523,8 @@ fun loadConfig() {
             if (preferences.getBoolean("pluginsEngine", false))
                 editor.putBoolean("pluginsEngine", false).apply()
         } else {
-            pluginsEngine = preferences.getBoolean("pluginsEngine", false)
+            pluginsEngine = true
+            if (!preferences.getBoolean("pluginsEngine", true)) editor.putBoolean("pluginsEngine", true).apply()
         }
 
         migrateProxyConditions()

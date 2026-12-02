@@ -75,6 +75,10 @@ abstract class BasePreferencesActivity : BaseFragment() {
     private var pinnedHeaderAnimator: ValueAnimator? = null
     private var topInset = AndroidUtilities.statusBarHeight
 
+    override fun getFasdMaterialSurface(): View? = if (::listView.isInitialized) listView else null
+
+    override fun getFasdMaterialSurfaceColorKey(): Int = Theme.key_windowBackgroundGray
+
     override fun createView(context: Context): View {
         initializeOptionStrings()
 
@@ -92,7 +96,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
         }
 
         val contentView = HeaderContentView(context)
-        contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray))
+        contentView.updateColors()
 
         actionBar.menu ?: actionBar.createMenu()
 

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <mask id="fold">
+      <path fill="#fff" d="M0 0h108v108H0z"/>
+      <path d="M33 57 77 36 44 67" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g fill="#fff" mask="url(#fold)">
+    <path d="M18 44 87 22Q95 20 91 29L72 84Q69 92 62 86L44 67 34 79Q30 83 30 77L33 57 19 52Q11 48 18 44Z"/>
+    <path d="M14 74Q13 71 16 69L23 65Q26 64 27 67Q28 69 25 71L18 75Q15 77 14 74ZM14 87Q13 84 16 82L24 78Q27 77 28 80Q29 82 26 84L18 89Q15 90 14 87Z"/>
+  </g>
+</svg>

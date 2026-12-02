@@ -54,6 +54,7 @@ import com.exteragram.messenger.utils.network.RemoteUtils;
 import com.exteragram.messenger.utils.system.AppProcess;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GooglePlayServicesUtil;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
@@ -177,7 +178,7 @@ public class ApplicationLoader extends Application implements Provider {
         } catch (Exception e) {
             FileLog.e(e);
         }
-        return new File("/data/data/com.exteragram.messenger/files");
+        return new File("/data/data/" + BuildConfig.APPLICATION_ID + "/files");
     }
 
     public static File getFilesDirFixed(String child) {
@@ -309,13 +310,17 @@ public class ApplicationLoader extends Application implements Provider {
 
         }
         super.onCreate();
-        if (AppProcess.isPluginAnalyzer()) {
+        if (AppProcess.isPluginAnalyzer() || AppProcess.getName().endsWith(FasdSafeMode.RECOVERY_SUFFIX)) {
             return;
         }
 
         // The widget engine's isolated process has no files, network or accounts: none of the client starts there.
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
+        }
+
+        if (getPackageName().equals(AppProcess.getName())) {
+            FasdSafeMode.consumeRequest(this);
         }
 
         // AndroidUtilities must be initialized before FileLog
@@ -356,8 +361,10 @@ public class ApplicationLoader extends Application implements Provider {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
         SensitiveRequestSwitch.init(applicationContext);
-        configureEmbeddedExteraHook();
-        PluginsController.applyArtOpts();
+        if (!FasdSafeMode.isActive()) {
+            configureEmbeddedExteraHook();
+            PluginsController.applyArtOpts();
+        }
         new ForegroundDetector(this) {
             @Override
             public void onActivityStarted(Activity activity) {
@@ -459,6 +466,7 @@ public class ApplicationLoader extends Application implements Provider {
     });
 
     public static void startPushService() {
+        NotificationRefreshJob.updateSchedule();
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
         boolean enabled;
         if (preferences.contains("pushService")) {
@@ -466,21 +474,24 @@ public class ApplicationLoader extends Application implements Provider {
         } else {
             enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
         }
+        enabled |= NotificationRefreshJob.shouldSync();
+        Intent service = new Intent(applicationContext, NotificationsService.class);
         if (enabled) {
             try {
-                applicationContext.startService(new Intent(applicationContext, NotificationsService.class));
-            } catch (Throwable ignore) {
-
+                if (Build.VERSION.SDK_INT >= 26) applicationContext.startForegroundService(service);
+                else applicationContext.startService(service);
+            } catch (IllegalStateException | SecurityException e) {
+                FileLog.e(e);
             }
         } else {
-            applicationContext.stopService(new Intent(applicationContext, NotificationsService.class));
+            applicationContext.stopService(service);
         }
     }
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (AppProcess.isPluginAnalyzer()) {
+        if (AppProcess.isPluginAnalyzer() || AppProcess.getName().endsWith(FasdSafeMode.RECOVERY_SUFFIX)) {
             return;
         }
         try {
@@ -498,6 +509,9 @@ public class ApplicationLoader extends Application implements Provider {
 
     private void initFirebase() {
         AndroidUtilities.runOnUIThread(() -> {
+            if (FirebaseApp.initializeApp(this) == null) {
+                return;
+            }
             firebaseAnalytics = FirebaseAnalytics.getInstance(this);
             firebaseCrashlytics = FirebaseCrashlytics.getInstance();
             firebaseCrashlytics.setCustomKey("app_flavor", BuildVars.IS_LITE_VERSION ? "lite" : "full");

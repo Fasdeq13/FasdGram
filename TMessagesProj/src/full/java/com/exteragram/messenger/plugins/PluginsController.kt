@@ -32,7 +32,6 @@ import com.exteragram.messenger.plugins.hooks.PluginsHooks
 import com.exteragram.messenger.plugins.hooks.XposedHookRecord
 import com.exteragram.messenger.plugins.models.SettingItem
 import com.exteragram.messenger.plugins.pip.PipController
-import com.exteragram.messenger.plugins.catalog.PluginRepositoryLinks
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.plugins.ui.components.InstallPluginBottomSheet
 import com.exteragram.messenger.plugins.ui.components.SafeModeBottomSheet
@@ -136,6 +135,8 @@ class PluginsController private constructor() : PluginsHooks {
             .postNotificationName(NotificationCenter.pluginMenuItemsUpdated)
     }
 
+    internal fun initializationFinished(): Boolean = initialized
+
     fun getPluginEngine(pluginId: String?): PluginsEngine? {
         if (pluginId.isNullOrEmpty()) {
             return null
@@ -225,6 +226,8 @@ class PluginsController private constructor() : PluginsHooks {
         if (!pluginsDir.exists()) {
             SimpliFiles.directory(pluginsDir).create()
         }
+
+        runOnPluginsQueue { BundledPlugins.installDefaults(this) }
 
         val engines = getEngines().values.toList()
         val loadedEngines = AtomicInteger(0)
@@ -471,11 +474,11 @@ class PluginsController private constructor() : PluginsHooks {
     }
 
     fun openRepositoryLink(fragment: BaseFragment, username: String) {
-        PluginRepositoryLinks.open(fragment, username)
+
     }
 
     fun openGitRepositoryLink(fragment: BaseFragment, url: String) {
-        PluginRepositoryLinks.openGit(fragment, url)
+
     }
 
     @JvmOverloads
@@ -1345,7 +1348,7 @@ class PluginsController private constructor() : PluginsHooks {
 
         @JvmStatic
         fun applyArtOpts() {
-            if (exteraPreferences.getBoolean("pluginsEngine", false) && pluginsDisableArtOpts && isPluginEngineSupported()) {
+            if (exteraPreferences.getBoolean("pluginsEngine", true) && pluginsDisableArtOpts && isPluginEngineSupported()) {
                 try {
                     XposedBridge.disableProfileSaver()
                 } catch (e: Throwable) {

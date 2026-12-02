@@ -3,9 +3,9 @@ pluginManagement {
         maven {
             url = uri("./Tools/maven")
         }
-        gradlePluginPortal()
-        google()
         mavenCentral()
+        google()
+        gradlePluginPortal()
     }
 }
 

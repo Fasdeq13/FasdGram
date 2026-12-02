@@ -938,7 +938,7 @@ public class ContentPreviewViewer {
                 }
                 if (BadgesController.INSTANCE.canChangeBadge()) {
                     items.add(LocaleController.getString(R.string.SetAsBadge));
-                    icons.add(R.drawable.extera_outline);
+                    icons.add(R.drawable.fasd_logo_outline);
                     actions.add(77);
                 }
                 if (delegate.needCopy(currentDocument)) {

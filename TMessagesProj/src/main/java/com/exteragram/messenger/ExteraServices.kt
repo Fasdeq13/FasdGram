@@ -28,9 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 private val servicesStarted = AtomicBoolean(false)
 
 internal fun startServices() {
-    if (!servicesStarted.compareAndSet(false, true)) return
-    ApiController.init()
-    RemoteUtils.init()
+    if (!servicesStarted.compareAndSet(false, true) || org.telegram.messenger.FasdSafeMode.isActive()) return
     PluginsController.getInstance().init(pluginsSafeMode) {
         PluginsController.getInstance().executeOnAppEvent(PluginsConstants.APP_START)
         if (!ApplicationLoader.mainInterfacePaused) {

@@ -238,7 +238,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                         canvas.clipRect(0, actionBarHeight, width, getMeasuredHeight() - bottomClip);
                         drawable.setBounds(x, y, x + width, y + height);
                         drawable.draw(canvas);
-                        checkSnowflake(canvas);
                         canvas.restore();
                     } else {
                         if (bottomClip != 0) {
@@ -260,7 +259,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                     }
                     drawable.setBounds(0, 0, getMeasuredWidth(), getRootView().getMeasuredHeight());
                     drawable.draw(canvas);
-                    checkSnowflake(canvas);
                     if (bottomClip != 0) {
                         canvas.restore();
                     }
@@ -271,7 +269,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                     }
                     drawable.setBounds(0, backgroundTranslationY, getMeasuredWidth(), backgroundTranslationY + getRootView().getMeasuredHeight());
                     drawable.draw(canvas);
-                    checkSnowflake(canvas);
                     if (bottomClip != 0) {
                         canvas.restore();
                     }
@@ -283,7 +280,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                         canvas.scale(scale, scale);
                         drawable.setBounds(0, 0, (int) Math.ceil(getMeasuredWidth() / scale), (int) Math.ceil(getRootView().getMeasuredHeight() / scale));
                         drawable.draw(canvas);
-                        checkSnowflake(canvas);
                         canvas.restore();
                     } else {
                         int actionBarHeight = (isActionBarVisible() ? ActionBar.getCurrentActionBarHeight() : 0) + (isStatusBarVisible() && occupyStatusBar ? AndroidUtilities.statusBarHeight : 0);
@@ -299,7 +295,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                         canvas.clipRect(0, actionBarHeight, width, getMeasuredHeight() - bottomClip);
                         drawable.setBounds(x, y, x + width, y + height);
                         drawable.draw(canvas);
-                        checkSnowflake(canvas);
                         canvas.restore();
                     }
                 } else {
@@ -320,7 +315,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                     );
 
                     drawable.draw(canvas);
-                    checkSnowflake(canvas);
                     if (bottomClip != 0) {
                         canvas.restore();
                     }
@@ -337,6 +331,11 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                     checkMotion();
                     backgroundView.invalidate();
                 }
+            }
+            checkSnowflake(canvas);
+            if (backgroundDrawable instanceof FasdMaterialWallpaper && !paused && isShown()
+                    && FasdMaterialWallpaper.animationsEnabled()) {
+                postInvalidateDelayed(50);
             }
             if (themeAnimationValue != 1f) {
                 backgroundView.invalidate();
@@ -557,13 +556,19 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     }
 
     private void checkSnowflake(Canvas canvas) {
-        if (backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
-            if (snowflakesEffect == null) {
-                snowflakesEffect = new SnowflakesEffect(1);
-                snowflakesEffect.setForcedColor(0xFFFFFFFF);
-            }
-            snowflakesEffect.onDraw(backgroundView, canvas);
+        if (backgroundView == null || paused || !Theme.canStartHolidayAnimation()) return;
+
+        if (snowflakesEffect == null) {
+            snowflakesEffect = new SnowflakesEffect(1);
         }
+        int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
+        int color = androidx.core.graphics.ColorUtils.calculateLuminance(surface) > .5f
+                ? Theme.getColor(Theme.key_windowBackgroundWhiteBlueText) : 0xFFFFFFFF;
+        snowflakesEffect.setForcedColor(color);
+        int save = canvas.save();
+        canvas.clipRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - bottomClip);
+        snowflakesEffect.onDraw(backgroundView, canvas);
+        canvas.restoreToCount(save);
     }
 
     protected boolean useRootView() {

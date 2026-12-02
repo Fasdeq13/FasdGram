@@ -70,12 +70,11 @@ import java.util.Set;
 
 public class PreferencesUtils {
 
-    public static final String EXTENSION = ".extera";
+    public static final String EXTENSION = ".fasdgram";
     private static final String MAIN_CONFIG = "mainconfig";
     private static final int MAX_STRING_LENGTH = 1024 * 1024;
     private static final long MAX_BACKUP_FILE_SIZE = 4 * 1024 * 1024;
     private static final Set<String> excludedExteraKeys = Set.of(
-            "pluginsUnknownSources",
             "pluginsDevMode",
             "pluginsSafeMode",
             "pluginsStaticAnalysis",
@@ -192,7 +191,9 @@ public class PreferencesUtils {
     }
 
     public static boolean isBackupFile(@Nullable String name) {
-        return name != null && name.toLowerCase(Locale.ROOT).endsWith(EXTENSION);
+        if (name == null) return false;
+        String extension = name.toLowerCase(Locale.ROOT);
+        return extension.endsWith(EXTENSION) || extension.endsWith(".extera");
     }
 
     private BackupItem findBackupItem(String config, String key) {

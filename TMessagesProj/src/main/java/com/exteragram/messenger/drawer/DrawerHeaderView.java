@@ -362,7 +362,7 @@ public class DrawerHeaderView extends FrameLayout {
             return null;
         }
 
-        exteraBadgeDrawable.set(badge.getDocumentId(), animated);
+        com.exteragram.messenger.badges.BadgesController.applyBadge(exteraBadgeDrawable, badge, animated);
         exteraBadgeDrawable.setParticles(showParticles, animated);
         exteraBadgeDrawable.setColor(statusColor);
         return exteraBadgeDrawable;

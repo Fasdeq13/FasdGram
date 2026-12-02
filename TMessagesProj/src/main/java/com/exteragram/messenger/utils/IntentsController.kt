@@ -54,7 +54,7 @@ object IntentsController {
     const val PLUGIN_REPOSITORY_LINK: String = "exteraPluginRepo"
     const val PLUGIN_REPOSITORY_QUERY_KEY: String = "c"
     const val PLUGIN_REPOSITORY_GIT_QUERY_KEY: String = "git"
-    private val VIEW_FILE_EXTENSIONS = setOf("plugin", "extera", "icons", "pill")
+    private val VIEW_FILE_EXTENSIONS = setOf("plugin", "fasdgram", "extera", "icons", "pill")
 
     private val deeplinkCallbacks: Map<String, (Uri) -> Unit> = mapOf(
         "extera" to {
@@ -207,10 +207,9 @@ object IntentsController {
     )
     private val actionCallbacks: Map<String, (Intent) -> Boolean> = mapOf(
         SAFE_MODE_INTENT to {
-            pluginsSafeMode = true
-            if (pluginsEngine && PluginsController.getInstance().isInitialized()) {
-                PluginsController.getInstance().restart(true)
-            }
+            val context = ApplicationLoader.applicationContext
+            context.startActivity(Intent(context, org.telegram.ui.FasdRecoveryActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         },
         Intent.ACTION_VIEW to { intent ->
@@ -278,6 +277,20 @@ object IntentsController {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 || data == null || data.scheme == null || intent.action != Intent.ACTION_VIEW) return false
 
         when (data.scheme) {
+            "fasdgram" -> {
+                if (data.host == "settings") {
+                    val setting = data.getQueryParameter(SettingsRegistry.deeplinkSettingQueryKey)
+                    val plugin = data.getQueryParameter(SettingsRegistry.deeplinkPluginIdQueryKey)
+                    if (setting.isNullOrEmpty() && plugin.isNullOrEmpty()) {
+                        AndroidUtilities.runOnUIThread {
+                            LaunchActivity.instance?.presentFragment(MainPreferencesActivity())
+                        }
+                    } else {
+                        SettingsRegistry.getInstance().handleLink(setting, plugin)
+                    }
+                    return true
+                }
+            }
             "tg" -> {
                 when (data.host) {
                     in deeplinkCallbacks -> {

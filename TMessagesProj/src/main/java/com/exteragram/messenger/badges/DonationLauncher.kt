@@ -29,7 +29,7 @@ object DonationLauncher {
     private const val REMOTE_NAME = "universal"
 
     @JvmStatic
-    fun isEnabled(): Boolean = donates().any { isDonationEntry(it.substringBefore('#'), it.substringAfter('#', "")) }
+    fun isEnabled(): Boolean = false
 
     @JvmStatic
     fun isDonationEntry(name: String, details: String): Boolean {
@@ -47,18 +47,5 @@ object DonationLauncher {
     }
 
     @JvmStatic
-    fun open(fragment: BaseFragment, customBadge: Boolean) {
-        val activity = fragment.parentActivity ?: return
-        val details = donates().map { it.substringAfter('#', "") }
-        val url = if (details.any { isDonationLink(it) }) {
-            buildString {
-                append("https://t.me/").append(getApiBotInfo().second).append('/').append(APP_NAME)
-                if (customBadge) append("?startapp=").append(START_CUSTOM_BADGE)
-            }
-        } else {
-            donates().firstOrNull { isDonationEntry(it.substringBefore('#'), "") }?.substringAfter('#', "") ?: return
-        }
-        Browser.openUrl(activity, url)
-        ApiController.watchDonation(UserConfig.getInstance(fragment.currentAccount).clientUserId)
-    }
+    fun open(fragment: BaseFragment, customBadge: Boolean) = Unit
 }

@@ -2806,6 +2806,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
+    protected int getFasdMaterialSurfaceColorKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
     public View createView(Context context) {
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);
@@ -4977,10 +4982,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 getString("DebugMenuClearMediaCache", R.string.DebugMenuClearMediaCache),
                                 getString(R.string.DebugMenuCallSettings),
                                 null,
-                                "Check App Update",
+                                null,
                                 getString("DebugMenuReadAllDialogs", R.string.DebugMenuReadAllDialogs),
                                 BuildVars.DEBUG_PRIVATE_VERSION ? SharedConfig.disableVoiceAudioEffects ? "Enable voip audio effects" : "Disable voip audio effects" : null,
-                                BuildVars.DEBUG_PRIVATE_VERSION ? "Clean app update" : null,
+                                null,
                                 BuildVars.DEBUG_PRIVATE_VERSION ? "Reset suggestions" : null,
                                 BuildVars.DEBUG_PRIVATE_VERSION ? getString(R.string.DebugMenuClearWebViewCache) : null,
                                 getString(R.string.DebugMenuClearWebViewCookies),
@@ -12053,7 +12058,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 badgeDrawable.attach();
             }
         }
-        badgeDrawable.set(badge.getDocumentId(), animated);
+        com.exteragram.messenger.badges.BadgesController.applyBadge(badgeDrawable, badge, animated);
         badgeDrawable.setParticles(true, animated);
         updateEmojiStatusDrawableColor();
         return badgeDrawable;
@@ -12415,10 +12420,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
 
+                final boolean fasdDeveloper = BadgesController.isFasdDeveloper(user.id);
+                if (fasdDeveloper) {
+                    rightDrawable1 = getContext().getDrawable(R.drawable.fasd_profile_check);
+                    rightDrawable2 = getBadgeDrawable(badge, true);
+                    nameTextViewRightDrawableContentDescription = null;
+                    nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.FasdDeveloper);
+                    nameTextView.setRightDrawableOnClick(null);
+                    nameTextView.setRightDrawable2OnClick(null);
+                }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
 
-                rightIconIsStatus = hasStatus;
+                rightIconIsStatus = hasStatus && !fasdDeveloper;
                 rightIconIsPremium = !hasStatus && isPremium && badge == null;
 
                 if (leftIcon == null && currentEncryptedChat == null && user.bot_verification_icon != 0) {
@@ -12431,12 +12445,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (rightIconIsStatus || rightIconIsPremium) {
                     nameTextView.setRightDrawableOutside(true);
                 }
-                if (user.self && getMessagesController().isPremiumUser(user)) {
+                if (!fasdDeveloper && user.self && getMessagesController().isPremiumUser(user)) {
                     nameTextView.setRightDrawableOnClick(v -> {
                         showStatusSelect();
                     });
                 }
-                if (!user.self && getMessagesController().isPremiumUser(user)) {
+                if (!fasdDeveloper && !user.self && getMessagesController().isPremiumUser(user)) {
                     final SimpleTextView textView = nameTextView;
                     nameTextView.setRightDrawableOnClick(v -> {
                         if (user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
@@ -14837,7 +14851,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         if (IconManager.INSTANCE.isBasePackOnly(IconPackType.DEFAULT))
                             textCell.setImageLeft(23);
                     } else if (position == exteraRow) {
-                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);
+                        textCell.setText(LocaleController.getString(R.string.Preferences), true);
                     } else if (position == notificationRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.NotificationsAndSounds), R.drawable.msg2_notifications, true);
                     } else if (position == privacyRow) {

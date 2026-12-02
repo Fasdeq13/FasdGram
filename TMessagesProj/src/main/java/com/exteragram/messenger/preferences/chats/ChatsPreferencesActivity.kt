@@ -394,7 +394,6 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
 
         items.add(UItem.asHeader(getString(R.string.PremiumPreviewVoiceToText)))
         items.add(uButton(ChatsItem.SPEECH_RECOGNITION_LANGUAGE, getString(R.string.RecognitionLanguage), value = TranslatorUtils.getLanguageTitleSystem(recognitionLanguage), linkAlias = "recognitionLanguage"))
-        items.addIf(AiController.canUseAI() && VoiceRecognitionController.isCustomRecognitionEnabled(), uCheck(ChatsItem.POST_PROCESSING_WITH_AI, getString(R.string.PostProcessingWithAi), postprocessingWithAi, getString(R.string.PostProcessingWithAiInfo), linkAlias = "postprocessingWithAi"))
         items.addIf(downloadedRecognitionModels.isNotEmpty(), uButton(ChatsItem.DELETE_RECOGNITION_MODEL, getString(R.string.DeleteRecognitionModel), icon = R.drawable.msg_delete, red = true, linkAlias = "deleteRecognitionModel"))
         items.add(UItem.asShadow(getString(R.string.RecognitionInfo)))
 

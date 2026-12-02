@@ -128,11 +128,27 @@ class PluginSettingsActivity : BasePreferencesActivity,
         super.onFragmentDestroy()
     }
 
+    private var refreshAfterResume = false
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshAfterResume) {
+            refreshAfterResume = false
+            didReceivedNotification(NotificationCenter.pluginSettingsRegistered, currentAccount, plugin.getId())
+            actionBar?.setTitle(getTitle())
+            updateTranslateItem(false)
+        }
+    }
+
     override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
         when (id) {
             NotificationCenter.pluginSettingsRegistered -> {
                 val updatedPluginId = args.firstOrNull() as? String
                 if (updatedPluginId != null && plugin.getId() != updatedPluginId) return
+                if (isPaused || fragmentView == null || finishing) {
+                    refreshAfterResume = true
+                    return
+                }
 
                 val callback = createSubFragmentCallback
                 if (callback != null) {
@@ -149,7 +165,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
 
                         AndroidUtilities.runOnUIThread {
                             settingItems = subSettingsList
-                            listView.adapter?.update(true)
+                            if (isPaused) refreshAfterResume = true else listView.adapter?.update(false)
                         }
                     }
                 } else {
@@ -236,6 +252,10 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun onTranslationChanged(failed: Boolean) {
+        if (isPaused || fragmentView == null || finishing) {
+            refreshAfterResume = true
+            return
+        }
         listView.adapter?.update(true)
         actionBar?.setTitle(getTitle())
         updateTranslateItem(true)

@@ -3367,6 +3367,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
+    protected View getFasdMaterialSurface() {
+        return fragmentView;
+    }
+
+    @Override
     public View createView(final Context context) {
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);
@@ -14701,7 +14706,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void drawHeaderShadow(Canvas canvas, int sy) {
-        if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
+        if (parentLayout == null || actionBar == null || org.telegram.ui.Components.FasdMaterialWallpaper.isEnabled()) {
             return;
         }
 

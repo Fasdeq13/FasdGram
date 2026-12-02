@@ -791,15 +791,22 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             loadTexture(R.drawable.intro_powerful_star, 18);
             loadTexture(R.drawable.intro_private_door, 19);
             loadTexture(R.drawable.intro_private_screw, 20);
-            loadTexture(R.drawable.intro_etg_arrow, 21);
+            loadTexture(v -> {
+                int size = dp(ICON_HEIGHT_DP);
+                Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                Drawable plane = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.fasd_foreground_night);
+                int inset = size / 7;
+                plane.setBounds(inset, inset, size - inset, size - inset);
+                plane.draw(new Canvas(bitmap));
+                return bitmap;
+            }, 21);
             loadTexture(v -> {
                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                paint.setColor(ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background));
-                int size = AndroidUtilities.dp(ICON_HEIGHT_DP);
-                Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                Canvas c = new Canvas(bm);
-                c.drawCircle(size / 2f, size / 2f, size / 2f, paint);
-                return bm;
+                paint.setColor(0xFF12385E);
+                int size = dp(ICON_HEIGHT_DP);
+                Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                new Canvas(bitmap).drawCircle(size / 2f, size / 2f, size * .45f, paint);
+                return bitmap;
             }, 22);
             loadTexture(telegramMaskProvider, 23);
 

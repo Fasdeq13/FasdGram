@@ -66,6 +66,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.utils.LeakDetector;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ArticleViewer;
+import org.telegram.ui.Components.FasdScreenEffects;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
@@ -103,6 +104,7 @@ public abstract class BaseFragment {
     protected int classGuid;
     protected Bundle arguments;
     protected boolean hasOwnBackground = false;
+    private FasdScreenEffects fasdScreenEffects;
     protected boolean isPaused = true;
     protected Dialog parentDialog;
     protected boolean inTransitionAnimation = false;
@@ -412,6 +414,7 @@ public abstract class BaseFragment {
     }
 
     public void clearViews() {
+        clearFasdScreenEffects();
         if (fragmentView != null) {
             ViewGroup parent = (ViewGroup) fragmentView.getParent();
             if (parent != null) {
@@ -646,6 +649,7 @@ public abstract class BaseFragment {
 
     @CallSuper
     public void onFragmentDestroy() {
+        clearFasdScreenEffects();
         getConnectionsManager().cancelRequestsForGuid(classGuid);
         getMessagesStorage().cancelTasksForGuid(classGuid);
         isFinished = true;
@@ -687,6 +691,7 @@ public abstract class BaseFragment {
     @CallSuper
     public void onResume() {
         isPaused = false;
+        refreshFasdScreenEffects();
         if (actionBar != null) {
             actionBar.onResume();
         }
@@ -698,6 +703,7 @@ public abstract class BaseFragment {
 
     @CallSuper
     public void onPause() {
+        if (fasdScreenEffects != null) fasdScreenEffects.pause();
         if (actionBar != null) {
             actionBar.onPause();
         }
@@ -1048,6 +1054,28 @@ public abstract class BaseFragment {
      * {@link Theme.Colorable}: map styles, popup menus, cached bitmaps, ...
      */
     public void onThemeColorsChanged() {
+        if (!isPaused && fasdScreenEffects != null) fasdScreenEffects.refresh();
+    }
+
+    protected View getFasdMaterialSurface() {
+        return null;
+    }
+
+    protected int getFasdMaterialSurfaceColorKey() {
+        return Theme.key_windowBackgroundWhite;
+    }
+
+    protected void refreshFasdScreenEffects() {
+        if (isPaused || fragmentView == null || isFinished) return;
+        if (fasdScreenEffects == null) fasdScreenEffects = new FasdScreenEffects();
+        fasdScreenEffects.start(fragmentView, getFasdMaterialSurface(), getFasdMaterialSurfaceColorKey(), getResourceProvider());
+    }
+
+    private void clearFasdScreenEffects() {
+        if (fasdScreenEffects != null) {
+            fasdScreenEffects.clear();
+            fasdScreenEffects = null;
+        }
     }
 
     /** theme editor: color keys this page shows that no ThemeBind binding / Theme.Colorable view on screen reports */

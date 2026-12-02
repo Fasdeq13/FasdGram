@@ -17302,7 +17302,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else if (currentNameStatus instanceof Long) {
                     currentNameStatusDrawable.set((long) currentNameStatus, false);
                 } else if (currentNameStatus instanceof BadgeDTO badge) {
-                    currentNameStatusDrawable.set(badge.getDocumentId(), false);
+                    com.exteragram.messenger.badges.BadgesController.applyBadge(currentNameStatusDrawable, badge, false);
                 } else if (currentNameStatus instanceof Drawable) {
                     currentNameStatusDrawable.set((Drawable) currentNameStatus, false);
                 }

@@ -408,12 +408,12 @@ public class SessionCell extends FrameLayout {
             colorKey = Theme.key_avatar_backgroundPink;
             colorKey2 = Theme.key_avatar_background2Pink;
         }
-        boolean isExtera = session.app_name.toLowerCase().contains("exteragram");
-        Drawable iconDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, isExtera ? R.drawable.ic_foreground : iconId).mutate();
-        if (!isExtera) {
+        boolean isFasdGram = session.app_name.toLowerCase().contains("fasdgram");
+        Drawable iconDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, isFasdGram ? R.drawable.fasd_foreground_night : iconId).mutate();
+        if (!isFasdGram) {
             iconDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_avatar_text), PorterDuff.Mode.SRC_IN));
         }
-        Drawable bgDrawable = new CircleGradientDrawable(dp(sz), isExtera ? ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background) : colorKey == -1 ? 0xFF000000 : Theme.getColor(colorKey), isExtera ? ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background) : colorKey2 == -1 ? 0xFF000000 : Theme.getColor(colorKey2));
+        Drawable bgDrawable = new CircleGradientDrawable(dp(sz), isFasdGram ? ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.fasd_bg_night) : colorKey == -1 ? 0xFF000000 : Theme.getColor(colorKey), isFasdGram ? ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.fasd_bg_night) : colorKey2 == -1 ? 0xFF000000 : Theme.getColor(colorKey2));
         CombinedDrawable combinedDrawable = new CombinedDrawable(bgDrawable, iconDrawable);
         if (platform.contains("fragment")) {
             combinedDrawable.setIconSize((int) (iconDrawable.getIntrinsicWidth() / 44.0f * sz), (int) (iconDrawable.getIntrinsicHeight() / 44.0f * sz));

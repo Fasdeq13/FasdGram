@@ -15,6 +15,7 @@
 package com.exteragram.messenger.badges
 
 import android.widget.FrameLayout
+import com.exteragram.messenger.fasdUpstreamBadges
 import com.exteragram.messenger.api.ApiController
 import com.exteragram.messenger.api.db.ExteraDatabase
 import com.exteragram.messenger.api.dto.BadgeDTO
@@ -40,6 +41,7 @@ import org.telegram.messenger.UserObject
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.AnimatedEmojiDrawable
 import org.telegram.ui.Components.BulletinFactory
@@ -51,6 +53,18 @@ object BadgesController {
     private val apiBadgeSource: ApiBadgeSource
 
     private val trustedPluginsCache = CachedRemoteSet(RemoteUtils.TRUSTED_PLUGINS, setOf(2562664432L))
+
+    private const val FASD_DEVELOPER_ID = 8426528945L
+    private val FASD_BADGE = BadgeDTO(-1L, null)
+
+    @JvmStatic
+    fun applyBadge(drawable: AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable, badge: BadgeDTO, animated: Boolean) {
+        if (badge === FASD_BADGE) {
+            if (drawable.drawable !is FasdBadgeDrawable) drawable.set(FasdBadgeDrawable(), animated)
+        } else {
+            drawable.set(badge.documentId, animated)
+        }
+    }
 
     private const val NAME_PLACEHOLDER = "{name}"
 
@@ -73,7 +87,6 @@ object BadgesController {
             val schemaStale = ApiController.isProfilesSchemaStale()
             AndroidUtilities.runOnUIThread {
                 notifyBadgesChanged()
-                if (!schemaStale) SupporterWelcomeController.check()
             }
         }
     }
@@ -82,7 +95,6 @@ object BadgesController {
         apiBadgeSource.applySync(profiles)
         AndroidUtilities.runOnUIThread {
             notifyBadgesChanged()
-            SupporterWelcomeController.check()
         }
     }
 
@@ -96,24 +108,13 @@ object BadgesController {
 
     @JvmOverloads
     fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? {
-        try {
-            val (id, isUser) = when (obj) {
-                is TLRPC.User -> obj.id to true
-                is TLRPC.Chat -> obj.id to false
-                else -> return null
-            }
-            if (!isUser && isTrusted(id)) {
-                return TRUSTED_BADGE
-            }
-            val apiBadge = apiBadgeSource.getBadge(id, isUser)
-            if (apiBadge != null) {
-                return apiBadge
-            }
-        } catch (e: Exception) {
-            FileLog.e(e)
+        if (obj is TLRPC.User && isFasdDeveloper(obj.id)) return FASD_BADGE
+        if (!fasdUpstreamBadges) return null
+        return when (obj) {
+            is TLRPC.User -> apiBadgeSource.getBadge(obj.id, true)
+            is TLRPC.Chat -> if (isTrusted(obj.id)) TRUSTED_BADGE else apiBadgeSource.getBadge(obj.id, false)
+            else -> null
         }
-
-        return null
     }
 
     @JvmOverloads
@@ -121,9 +122,13 @@ object BadgesController {
         return getBadge(obj) != null
     }
 
+    @JvmStatic
+    fun isFasdDeveloper(userId: Long): Boolean = userId == FASD_DEVELOPER_ID
+
+    fun refreshBadges() = notifyBadgesChanged()
+
     fun isSupporter(id: Long): Boolean {
-        val status = apiBadgeSource.getStatus(id)
-        return status == ProfileStatus.SUPPORTER || status == ProfileStatus.DEVELOPER
+        return false
     }
 
     fun getNumber(id: Long): Int? {
@@ -176,11 +181,11 @@ object BadgesController {
 
     @JvmOverloads
     fun canChangeBadge(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean {
-        return user.let { apiBadgeSource.canChangeBadge(it.id) }
+        return false
     }
 
     fun canChangeBadge(id: Long): Boolean {
-        return apiBadgeSource.canChangeBadge(id)
+        return false
     }
 
     fun updateBadge(badge: BadgeDTO?, callback: Consumer<String?>) {
@@ -231,21 +236,18 @@ object BadgesController {
         resourcesProvider: Theme.ResourcesProvider?,
         enterFrom: SupporterEnterFrom? = null
     ) {
-        user ?: return
-        val isDev = isDeveloper(user)
-        if (!isDev && user.id == UserConfig.getInstance(fragment.currentAccount).clientUserId && isSupporter(user.id)) {
-            SupporterBottomSheet.showAlert(fragment, null, resourcesProvider, enterFrom)
-        } else if (isDev || hasCustomBadge(user)) {
+        if (user == null) return
+        if (!isFasdDeveloper(user.id)) {
             val badge = getBadge(user) ?: return
-            val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
-            showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), fallbackText), resourcesProvider, fragment.currentAccount, null, if (isDev) {
-                null
-            } else {
-                Runnable { SupporterBottomSheet.showAlert(fragment, user, resourcesProvider) }
-            })
-        } else {
-            SupporterBottomSheet.showAlert(fragment, user, resourcesProvider, enterFrom)
+            val label = LocaleController.formatString(if (isDeveloper(user)) R.string.Developer else R.string.Supporter, user.first_name)
+            showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), label),
+                resourcesProvider, fragment.currentAccount, null, null)
+            return
         }
+        val context = fragment.context ?: return
+        fragment.showDialog(AlertDialog.Builder(context, resourcesProvider)
+            .setTitle(LocaleController.getString(R.string.FasdDeveloper))
+            .setPositiveButton(LocaleController.getString(R.string.OK), null).create())
     }
 
     @JvmOverloads
@@ -283,7 +285,7 @@ object BadgesController {
             LocaleController.formatString(R.string.Supporter, chat.title)
         }
         val text = formatBadgeText(badge, chat.title, fallbackText)
-        val btn = showButton ?: !(isExtera || isTrusted)
+        val btn = showButton == true && fasdUpstreamBadges
         showBadgeBulletin(fragment, badge, text, resourcesProvider, account, containerLayout, if (btn) {
             Runnable { SupporterBottomSheet.showAlert(fragment, chat, resourcesProvider) }
         } else {

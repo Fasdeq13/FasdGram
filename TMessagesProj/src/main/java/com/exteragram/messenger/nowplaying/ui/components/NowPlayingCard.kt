@@ -32,7 +32,6 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import com.exteragram.messenger.badges.BadgesController
-import com.exteragram.messenger.components.SupporterBottomSheet
 import com.exteragram.messenger.getSectionRadiusDp
 import com.exteragram.messenger.nowplaying.ServiceEmoji
 import com.exteragram.messenger.utils.ui.UIUtil
@@ -305,17 +304,11 @@ open class NowPlayingCard(
         }
 
         cardLayout.apply {
-            val hasBadge = BadgesController.hasBadge()
             setOnClickListener {
                 if (nowPlayingDTO.platform == "TELEGRAM") {
                     onSavedMusicClick()
                 } else {
-                    val fragment = LaunchActivity.getSafeLastFragment()
-                    if (hasBadge) {
-                        Browser.openUrl(context, cardData.nowPlayingDTO.songUrl)
-                    } else if (fragment != null) {
-                        SupporterBottomSheet.showAlert(fragment)
-                    }
+                    Browser.openUrl(context, cardData.nowPlayingDTO.songUrl)
                 }
             }
             setOnLongClickListener {

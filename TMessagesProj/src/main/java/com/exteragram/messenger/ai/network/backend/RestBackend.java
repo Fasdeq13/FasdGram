@@ -74,6 +74,8 @@ public class RestBackend implements Backend {
     public RestBackend() {
         this.httpClient = ExteraHttpClient.INSTANCE.getClient().newBuilder()
                 .dns(ProxyDns.INSTANCE)
+                .followSslRedirects(false)
+                .followRedirects(false)
                 .connectTimeout(1, TimeUnit.MINUTES)
                 .readTimeout(5, TimeUnit.MINUTES)
                 .build();
@@ -140,7 +142,7 @@ public class RestBackend implements Backend {
                     String errorBody = null;
                     try {
                         errorBody = response.body().string();
-                        FileLog.e("AI_ERROR_RESPONSE_BODY (" + response.code() + "): " + errorBody);
+                        FileLog.e("AI service returned HTTP " + response.code());
                     } catch (IOException ioException) {
                         FileLog.e("AI_ERROR_READING_RESPONSE_BODY: ", ioException);
                     }
@@ -236,7 +238,8 @@ public class RestBackend implements Backend {
             jsonBody.put(responsesApi ? "input" : "messages", messagesArray);
             jsonBody.put("stream", request.stream());
             if (!options.defaultTemperature()) {
-                jsonBody.put("temperature", request.temperature());
+                jsonBody.put("temperature", endpoint.url().contains("api.anthropic.com/")
+                        ? Math.min(1f, request.temperature()) : request.temperature());
             }
             applyReasoningEffort(jsonBody, options.reasoningEffort(), responsesApi || isOpenRouterService(selectedService.getUrl().toLowerCase(Locale.ROOT)));
             if (responsesApi) {

@@ -807,7 +807,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
         } else if (badge != null && !savedMessages) {
-            statusDrawable.set(badge.getDocumentId(), animated);
+            com.exteragram.messenger.badges.BadgesController.applyBadge(statusDrawable, badge, animated);
             statusDrawable.setParticles(true, false);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         } else if (allowEmojiStatus && user != null && !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user)) {

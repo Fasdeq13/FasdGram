@@ -1497,6 +1497,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int OPTION_IMPORT_SETTINGS = 207;
     private final static int OPTION_PLUGINS_ITEMS = 208;
     private final static int OPTION_GO_TO_POST = 209;
+    private static final int OPTION_FASD_NOTE = 0xFA53;
 
     private final Client client = new Client.Builder().build();
 
@@ -1628,6 +1629,11 @@ public class ChatActivity extends BaseFragment implements
             chatAdapter.notifyDataSetChanged(true);
             showProgressView(false);
         });
+    }
+
+    private boolean canShowFasdChatBrief() {
+        return chatMode == 0 && currentEncryptedChat == null && !isPeerNoForwards()
+                && com.exteragram.messenger.ai.ChatBrief.isAvailable();
     }
 
     public void showHeaderItem(boolean show) {
@@ -1960,6 +1966,8 @@ public class ChatActivity extends BaseFragment implements
     private final static int recent_actions = 93;
     private final static int show_pinned = 94;
     private final static int export_history = 98;
+    private static final int FASD_CHAT_BRIEF = 0xFA51;
+    private static final int FASD_CHAT_NOTES = 0xFA52;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -4357,6 +4365,13 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (id == mute) {
                     toggleMute(false);
+                } else if (id == FASD_CHAT_NOTES) {
+                    com.exteragram.messenger.utils.chats.ChatNotes.show(ChatActivity.this,
+                            getUserConfig().getClientUserId(), getDialogId(), getTopicId());
+                } else if (id == FASD_CHAT_BRIEF) {
+                    if (currentEncryptedChat == null && !isPeerNoForwards()) {
+                        com.exteragram.messenger.ai.ChatBrief.show(ChatActivity.this, messages, getDialogId());
+                    }
                 } else if (id == export_history) {
                     ExportActivity.open(ChatActivity.this, getMessagesController().getInputPeer(getDialogId()), 0, null);
                 } else if (id == add_shortcut) {
@@ -4732,6 +4747,7 @@ public class ChatActivity extends BaseFragment implements
                 @Override
                 public void onShowSubMenu() {
                     updateScrimSourceBitmap();
+                    headerItem.setSubItemShown(FASD_CHAT_BRIEF, canShowFasdChatBrief());
                 }
 
                 @Override
@@ -4741,6 +4757,11 @@ public class ChatActivity extends BaseFragment implements
             });
             otherIcon.addView(headerItem.getIconView());
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+            if (chatMode == 0) {
+                headerItem.lazilyAddSubItem(FASD_CHAT_NOTES, R.drawable.msg_edit, getString(R.string.FasdChatNotes));
+            }
+            headerItem.lazilyAddSubItem(FASD_CHAT_BRIEF, R.drawable.msg_translate, getString(R.string.FasdChatBrief));
+            headerItem.setSubItemShown(FASD_CHAT_BRIEF, canShowFasdChatBrief());
             applyHeaderMenuGlass();
 
             if (currentUser != null && currentUser.self && chatMode != MODE_SAVED) {
@@ -20322,7 +20343,18 @@ public class ChatActivity extends BaseFragment implements
 
         Drawable getCompactBackground() {
             final int color = getThemedColor(Theme.key_chat_compact_background);
-            if (compactBackground == null || compactBackground.getColor() != color) {
+            boolean material = org.telegram.ui.Components.FasdMaterialWallpaper.isEnabled()
+                    && (themeDelegate.chatTheme == null || themeDelegate.chatTheme.showAsDefaultStub)
+                    && themeDelegate.wallpaper == null && Theme.isDefaultMaterialWallpaper();
+            if (material) {
+                int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText);
+                if (compactBackground instanceof org.telegram.ui.Components.FasdMaterialWallpaper shapes) {
+                    shapes.setPalette(color, accent);
+                } else {
+                    compactBackground = new org.telegram.ui.Components.FasdMaterialWallpaper(color, accent);
+                }
+            } else if (compactBackground == null || compactBackground.getColor() != color
+                    || compactBackground instanceof org.telegram.ui.Components.FasdMaterialWallpaper) {
                 compactBackground = new ColorDrawable(color);
             }
             return compactBackground;
@@ -36488,6 +36520,13 @@ public class ChatActivity extends BaseFragment implements
                 }
                 break;
             }
+            case OPTION_FASD_NOTE: {
+                if (canSaveMessageToFasdNote(selectedObject)) {
+                    com.exteragram.messenger.utils.chats.ChatNotes.show(this, getUserConfig().getClientUserId(),
+                            getDialogId(), getTopicId(), selectedObject.messageOwner.message);
+                }
+                break;
+            }
             case OPTION_COPY: {
                 final TL_iv.RichMessage copyRichMessage = selectedObject.messageOwner != null ? selectedObject.messageOwner.rich_message : null;
                 if (selectedObject.isDice()) {
@@ -50177,6 +50216,12 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_plugins);
             }
         }
+        int copyIndex = options.indexOf(OPTION_COPY);
+        if (copyIndex >= 0 && canSaveMessageToFasdNote(message)) {
+            items.add(copyIndex + 1, getString(R.string.FasdMessageToNote));
+            options.add(copyIndex + 1, OPTION_FASD_NOTE);
+            icons.add(copyIndex + 1, R.drawable.msg_edit);
+        }
         if (isFeedSearch()) {
             FeedMessageUtils.filterAllowedOptions(items, options, icons);
             if (FeedMessageUtils.resolveDisplayChannel(message) != null) {
@@ -50209,6 +50254,14 @@ public class ChatActivity extends BaseFragment implements
             options.add(OPTION_WELCOME_REVERT);
             icons.add(R.drawable.outline_revert_24);
         }
+    }
+
+    private boolean canSaveMessageToFasdNote(MessageObject message) {
+        return chatMode == MODE_DEFAULT && currentEncryptedChat == null && !isFeedSearch()
+                && !isPeerNoForwards() && message != null && message.getDialogId() == getDialogId()
+                && message.type == MessageObject.TYPE_TEXT && !message.isEphemeral() && !message.isSponsored()
+                && message.getId() > 0 && message.messageOwner != null && !message.messageOwner.noforwards
+                && !TextUtils.isEmpty(message.messageOwner.message);
     }
 
     private boolean showWelcomeMessageRevertOption(MessageObject messageObject) {

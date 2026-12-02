@@ -60,7 +60,7 @@ public class SettingsRegistry {
     private final ConcurrentHashMap<String, Entry> entriesStringAlias = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Integer, String> primaryAliases = new ConcurrentHashMap<>();
     private static final Map<Class<? extends BaseFragment>, Integer> categoriesIcons = Map.ofEntries(
-            Map.entry(MainPreferencesActivity.class, R.drawable.extera_outline),
+            Map.entry(MainPreferencesActivity.class, R.drawable.fasd_logo_outline),
             Map.entry(GeneralPreferencesActivity.class, R.drawable.msg_media),
             Map.entry(AppearancePreferencesActivity.class, R.drawable.msg_theme),
             Map.entry(ChatsPreferencesActivity.class, R.drawable.msg_discussion),
@@ -225,7 +225,7 @@ public class SettingsRegistry {
         var alias = primaryAliases.get(generateGUIDForUItem(fragmentClass, item));
         if (alias == null)
             return null;
-        return "https://t.me/" + deeplinkPrefix + "?" + deeplinkSettingQueryKey + "=" + alias;
+        return "fasdgram://settings?" + deeplinkSettingQueryKey + "=" + android.net.Uri.encode(alias);
     }
 
     public SearchAdapter.SearchResult[] getSearchResults(SearchAdapter searchAdapter) {

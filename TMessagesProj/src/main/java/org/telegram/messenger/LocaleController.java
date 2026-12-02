@@ -412,6 +412,8 @@ public class LocaleController {
 
     private HashMap<String, PluralRules> allRules = new HashMap<>();
 
+    private static final String DEFAULT_INTERFACE_LANGUAGE = "ru";
+
     private Locale currentLocale;
     private Locale systemDefaultLocale;
     private PluralRules currentPluralRules;
@@ -741,30 +743,13 @@ public class LocaleController {
 
         systemDefaultLocale = Locale.getDefault();
         is24HourFormat = DateFormat.is24HourFormat(ApplicationLoader.applicationContext);
-        LocaleInfo currentInfo = null;
-        boolean override = false;
-
         try {
             SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-            String lang = preferences.getString("language", null);
-            if (lang != null) {
-                currentInfo = getLanguageFromDict(lang);
-                if (currentInfo != null) {
-                    override = true;
-                }
-            }
-
-            if (currentInfo == null && systemDefaultLocale.getLanguage() != null) {
-                currentInfo = getLanguageFromDict(systemDefaultLocale.getLanguage());
-            }
+            LocaleInfo currentInfo = getLanguageFromDict(preferences.getString("language", null));
             if (currentInfo == null) {
-                currentInfo = getLanguageFromDict(getLocaleString(systemDefaultLocale));
-                if (currentInfo == null) {
-                    currentInfo = getLanguageFromDict("en");
-                }
+                currentInfo = getLanguageFromDict(DEFAULT_INTERFACE_LANGUAGE);
             }
-
-            applyLanguage(currentInfo, override, true, UserConfig.selectedAccount);
+            applyLanguage(currentInfo, true, true, UserConfig.selectedAccount);
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -1158,17 +1143,7 @@ public class LocaleController {
             return false;
         }
         if (currentLocaleInfo == localeInfo) {
-            LocaleInfo info = null;
-            if (systemDefaultLocale.getLanguage() != null) {
-                info = getLanguageFromDict(systemDefaultLocale.getLanguage());
-            }
-            if (info == null) {
-                info = getLanguageFromDict(getLocaleString(systemDefaultLocale));
-            }
-            if (info == null) {
-                info = getLanguageFromDict("en");
-            }
-            applyLanguage(info, true, false, currentAccount);
+            applyLanguage(getLanguageFromDict(DEFAULT_INTERFACE_LANGUAGE), true, false, currentAccount);
         }
 
         unofficialLanguages.remove(localeInfo);
@@ -1611,9 +1586,6 @@ public class LocaleController {
         String value = getStringV2(key, res, fallback);
         if (value == null) {
             return "LOC_ERR:" + key;
-        }
-        if (res == R.string.AppUpdate || "AppUpdate".equals(key)) {
-            value = value.replaceAll("Telegram", "exteraGram");
         }
         return value;
     }

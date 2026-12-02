@@ -16373,6 +16373,7 @@ public class MessagesController extends BaseController implements NotificationCe
             getConnectionsManager().cleanup(type == 2);
         }
         getUserConfig().clearConfig();
+        NotificationRefreshJob.updateSchedule();
         SharedPrefsHelper.cleanupAccount(currentAccount);
 
         boolean shouldHandle = true;
@@ -16448,7 +16449,10 @@ public class MessagesController extends BaseController implements NotificationCe
                 SharedConfig.pushType = pushType;
                 getUserConfig().saveConfig(false);
             }
-            AndroidUtilities.runOnUIThread(() -> registeringForPush = false);
+            AndroidUtilities.runOnUIThread(() -> {
+                registeringForPush = false;
+                NotificationRefreshJob.updateSchedule();
+            });
         });
     }
 
@@ -17099,6 +17103,10 @@ public class MessagesController extends BaseController implements NotificationCe
                 getNotificationCenter().postNotificationName(NotificationCenter.chatInfoCantLoad, channelId, 10);
                 break;
         }
+    }
+
+    boolean isNotificationSyncInProgress() {
+        return gettingDifference || updatingState;
     }
 
     public void getDifference() {

@@ -35,6 +35,11 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
+import com.exteragram.messenger.recognitionLanguage
+import com.exteragram.messenger.speech.VoiceRecognitionController
+import com.exteragram.messenger.speech.ui.RecognitionModelDialogs
+import com.exteragram.messenger.translator.TranslatorUtils
+import com.exteragram.messenger.utils.ui.PopupUtils
 import java.net.MalformedURLException
 import java.net.URL
 import java.util.ArrayList
@@ -43,6 +48,8 @@ import java.util.Locale
 class AiPreferencesActivity : BasePreferencesActivity() {
 
     enum class PreferenceItem {
+        LOCAL_MODEL,
+        DELETE_MODEL,
         ENDPOINT,
         ROLE,
         HISTORY,
@@ -56,13 +63,19 @@ class AiPreferencesActivity : BasePreferencesActivity() {
         val id: Int = ordinal + 1
     }
 
-    override fun getTitle(): String = getString(R.string.AIChat)
+    override fun getTitle(): String = getString(R.string.FasdAi)
 
     override fun needHideTitle(): Boolean = true
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asTopView(getTitle(), getString(R.string.AIChatInfo2), PLACEHOLDERS, "\uD83E\uDD16"))
-        items.add(UItem.asShadow())
+        items.add(UItem.asHeader(getString(R.string.FasdVoiceLocal)))
+        items.add(uButton(PreferenceItem.LOCAL_MODEL, getString(R.string.RecognitionLanguage),
+            value = TranslatorUtils.getLanguageTitleSystem(recognitionLanguage)))
+        if (VoiceRecognitionController.getInstance().listDownloadedModels("vosk").isNotEmpty()) {
+            items.add(uButton(PreferenceItem.DELETE_MODEL, getString(R.string.DeleteRecognitionModel),
+                icon = R.drawable.msg_delete, red = true))
+        }
+        items.add(UItem.asShadow(getString(R.string.FasdVoiceLocalDetail)))
 
         items.add(UItem.asHeader(getString(R.string.General)))
         items.add(uButton(PreferenceItem.ENDPOINT, getString(R.string.Services), R.drawable.msg_language, getEndpointValue(), linkAlias = "aiServices", prioritizeTitleOverValue = true))
@@ -99,6 +112,12 @@ class AiPreferencesActivity : BasePreferencesActivity() {
         if (item.id <= 0 || item.id > PreferenceItem.entries.size) return
         val clickedItem = PreferenceItem.entries[item.id - 1]
         when (clickedItem) {
+            PreferenceItem.LOCAL_MODEL -> chooseVoiceModel()
+            PreferenceItem.DELETE_MODEL -> RecognitionModelDialogs.showDeleteFlow(this,
+                VoiceRecognitionController.getInstance().listDownloadedModels("vosk")) { model ->
+                if (recognitionLanguage == model.language) recognitionLanguage = "none"
+                listView.adapter.update(true)
+            }
             PreferenceItem.ENDPOINT -> presentFragment(ServicesActivity())
             PreferenceItem.ROLE -> presentFragment(RolesActivity())
             PreferenceItem.HISTORY -> presentFragment(AiHistoryActivity())
@@ -108,6 +127,29 @@ class AiPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.REPLACE_TELEGRAM_EDITOR -> toggleBooleanSettingAndRefresh(item) { setReplaceTelegramEditor(it) }
             PreferenceItem.REPLACE_TELEGRAM_SUMMARIES -> toggleBooleanSettingAndRefresh(item) { setReplaceTelegramSummaries(it) }
             else -> {}
+        }
+    }
+
+    private fun chooseVoiceModel() {
+        val controller = VoiceRecognitionController.getInstance()
+        val models = controller.listAvailableModels("vosk")
+        val codes = listOf("none") + models.map { it.language }
+        val labels = codes.map { code ->
+            if (code == "none") getString(R.string.BlurOff) else TranslatorUtils.getLanguageTitleSystem(code)
+        }.toTypedArray()
+        PopupUtils.showDialog(labels, null, getString(R.string.RecognitionLanguage),
+            codes.indexOf(recognitionLanguage), context) { index ->
+            val code = codes.getOrNull(index) ?: return@showDialog
+            val apply = Runnable {
+                recognitionLanguage = code
+                listView.adapter.update(true)
+            }
+            if (code == "none" || controller.listDownloadedModels("vosk").any { it.language == code }) {
+                apply.run()
+            } else {
+                val model = models.firstOrNull { it.language == code } ?: return@showDialog
+                RecognitionModelDialogs.showDownloadDialog(this, code, model, apply)
+            }
         }
     }
 

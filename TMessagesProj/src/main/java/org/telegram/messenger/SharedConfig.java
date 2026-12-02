@@ -1440,10 +1440,10 @@ public class SharedConfig {
     public static void checkSaveToGalleryFiles() {
         Utilities.globalQueue.postRunnable(() -> {
             try {
-                File telegramPath = new File(Environment.getExternalStorageDirectory(), "exteraGram");
-                File imagePath = new File(telegramPath, "exteraGram Images");
+                File telegramPath = new File(Environment.getExternalStorageDirectory(), "FasdGram");
+                File imagePath = new File(telegramPath, "FasdGram Images");
                 imagePath.mkdir();
-                File videoPath = new File(telegramPath, "exteraGram Video");
+                File videoPath = new File(telegramPath, "FasdGram Video");
                 videoPath.mkdir();
 
                 if (!BuildVars.NO_SCOPED_STORAGE) {

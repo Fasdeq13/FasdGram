@@ -686,7 +686,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             canvas.clipRect(0, -getTranslationY() + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0), getMeasuredWidth(), getMeasuredHeight());
         }
         boolean result = super.drawChild(canvas, child, drawingTime);
-        if (supportsHolidayImage && !titleOverlayShown && !LocaleController.isRTL && (child == titleTextView[0] || child == titleTextView[1] || child == titlesContainer && useContainerForTitles)) {
+        if (supportsHolidayImage && !titleOverlayShown && !LocaleController.isRTL
+                && (child == titleTextView[0] || child == titleTextView[1] || child == titlesContainer && useContainerForTitles)) {
             Drawable drawable = Theme.getCurrentHolidayDrawable();
             if (drawable != null) {
                 SimpleTextView titleView = child == titlesContainer ? titleTextView[0] : (SimpleTextView) child;
@@ -924,7 +925,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             createTitleTextView(0);
         }
         if (titleTextView[0] != null) {
-            titleTextView[0].setTypeface(value != null && value.toString().equalsIgnoreCase("экстераграм") ? AndroidUtilities.getTypeface("fonts/impact.ttf") : AndroidUtilities.bold());
+            titleTextView[0].setTypeface(AndroidUtilities.bold());
             titleTextView[0].setVisibility(value != null && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
             titleTextView[0].setText(lastTitle = value);
             Drawable currentRightDrawable = titleTextView[0].getRightDrawable();

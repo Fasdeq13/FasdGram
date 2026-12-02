@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="plugins_safemode"
+        android:enabled="true"
+        android:icon="@drawable/fasd_safe_shortcut"
+        android:shortcutShortLabel="@string/PluginsSafeMode"
+        android:shortcutLongLabel="@string/PluginsSafeModeShortcut">
+        <intent
+            android:action="com.exteragram.plugins.safemode"
+            android:targetPackage="com.fasdeq.fasdgram"
+            android:targetClass="org.telegram.ui.FasdRecoveryActivity" />
+    </shortcut>
+
     <share-target android:targetClass="org.telegram.ui.LaunchActivity">
         <data android:mimeType="*/*" />
         <category android:name="org.telegram.messenger.SHORTCUT_SHARE" />

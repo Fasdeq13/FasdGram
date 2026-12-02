@@ -70,13 +70,13 @@ android {
                 version = requiredPythonVersion
                 buildPython = buildPythonCommand
                 pip {
-                    install("beautifulsoup4")
-                    install("debugpy")
-                    install("lxml")
-                    install("packaging")
-                    install("pillow")
-                    install("requests")
-                    install("PyYAML")
+                    def wheelCache = System.getenv("FASDGRAM_PYTHON_WHEEL_DIR")
+                    def wheels = wheelCache ? project.fileTree(wheelCache).matching { include '*.whl' }.files : []
+                    def localPackages = wheels.collect { it.name.split('-')[0].replace('_', '-').toLowerCase(Locale.ROOT) }
+                    wheels.sort { it.name }.each { install(it.absolutePath) }
+                    ["beautifulsoup4", "debugpy", "lxml", "packaging", "pillow", "requests", "PyYAML"].each { name ->
+                        if (!localPackages.contains(name.toLowerCase(Locale.ROOT))) install(name)
+                    }
                 }
             }
         }

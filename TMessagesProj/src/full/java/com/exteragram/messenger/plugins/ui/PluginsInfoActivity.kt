@@ -25,7 +25,6 @@ import com.exteragram.messenger.plugins.analyzer.AnalyzerUpdate
 import com.exteragram.messenger.plugins.analyzer.AnalyzerUpdater
 import com.exteragram.messenger.plugins.analyzer.PluginAnalyzer
 import com.exteragram.messenger.plugins.catalog.PluginCatalogController
-import com.exteragram.messenger.plugins.ui.components.UnknownSourcesBottomSheet
 import com.exteragram.messenger.pluginsCompactView
 import com.exteragram.messenger.pluginsDevMode
 import com.exteragram.messenger.pluginsDisableArtOpts
@@ -34,7 +33,6 @@ import com.exteragram.messenger.pluginsPySdkAutoUpdate
 import com.exteragram.messenger.pluginsPySdkBetaVersions
 import com.exteragram.messenger.pluginsSafeMode
 import com.exteragram.messenger.pluginsStaticAnalysis
-import com.exteragram.messenger.pluginsUnknownSources
 import com.exteragram.messenger.preferences.BasePreferencesActivity
 import com.exteragram.messenger.preferences.utils.SettingsRegistry
 import com.exteragram.messenger.security.SensitiveRequestSwitch
@@ -63,7 +61,7 @@ class PluginsInfoActivity : BasePreferencesActivity(),
         TRUSTED_PLUGINS,
         PLUGINS_DISABLE_ART_OPTS,
         SDK_HEADER,
-        UNKNOWN_SOURCES,
+
         STATIC_ANALYSIS,
         SENSITIVE_REQUESTS,
         CHECK_ANALYZER_UPDATES;
@@ -183,19 +181,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
         )
         items.add(
             UItem.asCheck(
-                PreferenceItem.UNKNOWN_SOURCES.getId(),
-                getString(R.string.PluginsUnknownSources),
-                R.drawable.msg_download
-            )
-                .setChecked(pluginsUnknownSources)
-                .setEnabled(pluginsEngine)
-                .setSearchable(this)
-                .setValue(getString(R.string.PluginsUnknownSourcesInfo2))
-                .setMultiline(true)
-                .setLinkAlias("pluginsUnknownSources", this),
-        )
-        items.add(
-            UItem.asCheck(
                 PreferenceItem.STATIC_ANALYSIS.getId(),
                 getString(R.string.PluginsStaticAnalysis),
                 R.drawable.msg_policy
@@ -298,27 +283,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
         }
         items.add(UItem.asShadow())
 
-        items.add(UItem.asHeader(getString(R.string.Links)))
-        items.add(
-            UItem.asButton(
-                PreferenceItem.DOCUMENTATION.getId(),
-                getString(R.string.PluginsDocumentation)
-            )
-                .setSearchable(this)
-                .setIcon(R.drawable.menu_intro)
-                .setLinkAlias("pluginsDocumentation", this),
-        )
-        items.add(
-            UItem.asButton(
-                PreferenceItem.TRUSTED_PLUGINS.getId(),
-                getString(R.string.PluginsTrusted)
-            )
-                .accent()
-                .setIcon(R.drawable.msg2_policy)
-                .setSearchable(this)
-                .setLinkAlias("trustedPlugins", this),
-        )
-
         val htmlParsed: Spannable = SpannableString(
             Html.fromHtml(
                 getString(R.string.PluginsPoweredBy),
@@ -349,16 +313,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
                     pluginsCompactView = value
                     NotificationCenter.getGlobalInstance()
                         .postNotificationName(NotificationCenter.reloadInterface)
-                }
-
-                PreferenceItem.UNKNOWN_SOURCES -> {
-                    if (pluginsUnknownSources) {
-                        toggleBooleanSettingAndRefresh(item) { pluginsUnknownSources = it }
-                    } else {
-                        UnknownSourcesBottomSheet(this) {
-                            toggleBooleanSettingAndRefresh(item) { pluginsUnknownSources = it }
-                        }.show()
-                    }
                 }
 
                 PreferenceItem.SAFE_MODE -> {
@@ -399,11 +353,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
 
                 else -> Unit
             }
-        } else if (clickedItem == PreferenceItem.DOCUMENTATION || clickedItem == PreferenceItem.TRUSTED_PLUGINS) {
-            Browser.openUrl(
-                parentActivity,
-                if (clickedItem == PreferenceItem.DOCUMENTATION) "https://plugins.exteragram.app/" else "https://t.me/addlist/${PluginCatalogController.TRUSTED_FOLDER_SLUG}",
-            )
         } else if (clickedItem == PreferenceItem.CHECK_SDK_UPDATES) {
             if (AnalyzerUpdater.status != AnalyzerUpdater.Status.CHECKING) {
                 PythonPluginsEngine.Updater.checkUpdates(true, this)

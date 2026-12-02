@@ -3191,6 +3191,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                     needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), error1.text);
                                 }
                             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
+                        } else if ("API_ID_INVALID".equals(error.text)) {
+                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.FasdTelegramCredentialsInvalid));
                         } else if (error.text.contains("PHONE_NUMBER_INVALID")) {
                             needShowInvalidAlert(LoginActivity.this, phone, phoneInputData, false);
                         } else if (error.text.contains("PHONE_PASSWORD_FLOOD")) {
@@ -9266,7 +9268,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             } else if (errorText.startsWith("FLOOD_WAIT")) {
                 needShowAlert(getString(R.string.AppName), getString(R.string.FloodWait));
             } else {
-                needShowAlert(getString(R.string.AppName), errorText);
+                needShowAlert(getString(R.string.AppName), "API_ID_INVALID".equals(errorText) ? getString(R.string.FasdTelegramCredentialsInvalid) : errorText);
             }
         }
 

@@ -759,7 +759,7 @@ public class TranscribeButton {
                     messageObject.messageOwner.voiceTranscriptionOpen = true;
                     messageObject.messageOwner.voiceTranscriptionFinal = isFinal;
                     if (BuildVars.LOGS_ENABLED) {
-                        FileLog.d("Transcription request sent, received final=" + isFinal + " id=" + finalId + " text=" + finalText);
+                        FileLog.d("Transcription request sent, received final=" + isFinal + " id=" + finalId);
                     }
 
                     MessagesStorage.getInstance(account).updateMessageVoiceTranscription(dialogId, messageId, finalText, messageObject.messageOwner);
@@ -768,7 +768,7 @@ public class TranscribeButton {
                     }
                 };
 
-                if (VoiceRecognitionController.isCustomRecognitionEnabled() && !UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
+                if (VoiceRecognitionController.isCustomRecognitionEnabled()) {
                     MediaLoader.loadFiles(AccountInstance.getInstance(account), new ArrayList<>() {{
                         add(messageObject);
                     }}, count -> transcribeLocally(messageObject, requestDelegate));

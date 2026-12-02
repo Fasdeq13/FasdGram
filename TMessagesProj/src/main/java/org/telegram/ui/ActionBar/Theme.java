@@ -4590,7 +4590,7 @@ public class Theme {
     }
 
     public static boolean canStartHolidayAnimation() {
-        return canStartHolidayAnimation || ExteraConfig.getForceSnow();
+        return canStartHolidayAnimation && !ExteraConfig.getForceSnow();
     }
 
     public static int getEventType() {
@@ -4630,7 +4630,7 @@ public class Theme {
             calendar.setTimeInMillis(System.currentTimeMillis());
             int monthOfYear = calendar.get(Calendar.MONTH);
             int dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH);
-            canStartHolidayAnimation = ((monthOfYear == Calendar.DECEMBER && dayOfMonth >= (BuildVars.DEBUG_PRIVATE_VERSION ? 29 : 31)) || (monthOfYear == Calendar.JANUARY && dayOfMonth == 1)) || ExteraConfig.getForceSnow();
+            canStartHolidayAnimation = ((monthOfYear == Calendar.DECEMBER && dayOfMonth >= (BuildVars.DEBUG_PRIVATE_VERSION ? 29 : 31)) || (monthOfYear == Calendar.JANUARY && dayOfMonth == 1));
             if (dialogs_holidayDrawable == null) {
                 if (canStartHolidayAnimation) {
                     boolean isUpperCase;
@@ -9348,7 +9348,26 @@ public class Theme {
                 return animatingColors.valueAt(index);
             }
         }
-        return getColorFromTable(currentColors, key, isDefault);
+        int color = getColorFromTable(currentColors, key, isDefault);
+        float tint;
+        if (key == key_windowBackgroundWhite) {
+            tint = 0.045f;
+        } else if (key == key_actionBarDefault) {
+            tint = 0.065f;
+        } else if (key == key_dialogBackground) {
+            tint = 0.075f;
+        } else if (key == key_windowBackgroundGray || key == key_chat_compact_background) {
+            tint = 0.095f;
+        } else {
+            return color;
+        }
+        return org.telegram.ui.Components.FasdMaterialWallpaper.isEnabled()
+                ? blendMaterialSurface(color, getColorFromTable(currentColors, key_windowBackgroundWhiteBlueText, null), tint)
+                : color;
+    }
+
+    private static int blendMaterialSurface(int surface, int accent, float tint) {
+        return ColorUtils.blendARGB(surface, ColorUtils.setAlphaComponent(accent, Color.alpha(surface)), tint);
     }
 
     /**
@@ -9822,6 +9841,11 @@ public class Theme {
             settings.isWallpaperMotion = currentTheme.isMotion;
             settings.isPatternWallpaper = currentTheme.patternBgColor != 0;
         }
+        if (!local && org.telegram.ui.Components.FasdMaterialWallpaper.isEnabled()
+                && isDefaultMaterialWallpaper(currentTheme, overrideWallpaper)) {
+            applyMaterialWallpaper(settings, currentColors);
+            return settings;
+        }
         if (!overrideTheme) {
             int backgroundColor = defaultTheme ? 0 : currentColors.get(key_chat_wallpaper);
             int gradientToColor3 = currentColors.get(key_chat_wallpaper_gradient_to3);
@@ -9961,7 +9985,11 @@ public class Theme {
             int selectedColor = overrideWallpaper != null ? overrideWallpaper.color : 0;
             try {
                 if (overrideWallpaper == null || overrideWallpaper.isDefault()) {
-                    settings.wallpaper = createDefaultWallpaper();
+                    if (!local && org.telegram.ui.Components.FasdMaterialWallpaper.isEnabled()) {
+                        applyMaterialWallpaper(settings, currentColors);
+                    } else {
+                        settings.wallpaper = createDefaultWallpaper();
+                    }
                     settings.isCustomTheme = false;
                 } else if (!overrideWallpaper.isColor() || overrideWallpaper.gradientColor1 != 0) {
                     if (selectedColor != 0 && (!isPatternWallpaper || overrideWallpaper.gradientColor2 != 0)) {
@@ -10049,6 +10077,26 @@ public class Theme {
             settings.wallpaper = new BitmapDrawable(bitmap);
         }
         return settings;
+    }
+
+    public static boolean isDefaultMaterialWallpaper() {
+        return isDefaultMaterialWallpaper(currentTheme, currentTheme.overrideWallpaper);
+    }
+
+    private static boolean isDefaultMaterialWallpaper(ThemeInfo theme, OverrideWallpaperInfo info) {
+        if (info != null && info.isDefault()) return true;
+        if (theme.pathToFile != null || theme.info != null) return false;
+        return info == null || info.isTheme() || TextUtils.isEmpty(info.slug) && info.color == 0
+                && info.wallpaperId == 0 && TextUtils.isEmpty(info.fileName);
+    }
+
+    private static void applyMaterialWallpaper(BackgroundDrawableSettings settings, SparseIntArray colors) {
+        int surface = getColorFromTable(colors, key_windowBackgroundWhite, null);
+        int accent = getColorFromTable(colors, key_windowBackgroundWhiteBlueText, null);
+        settings.wallpaper = new org.telegram.ui.Components.FasdMaterialWallpaper(blendMaterialSurface(surface, accent, 0.085f), accent);
+        settings.isWallpaperMotion = false;
+        settings.isPatternWallpaper = false;
+        settings.isCustomTheme = false;
     }
 
     public static Drawable createDefaultWallpaper() {

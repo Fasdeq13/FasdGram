@@ -53,6 +53,16 @@ public class ArchiveSettingsActivity extends BaseFragment implements Notificatio
     }
 
     @Override
+    protected View getFasdMaterialSurface() {
+        return fragmentView;
+    }
+
+    @Override
+    protected int getFasdMaterialSurfaceColorKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
     public View createView(Context context) {
         setHasOwnBackground(true);
 

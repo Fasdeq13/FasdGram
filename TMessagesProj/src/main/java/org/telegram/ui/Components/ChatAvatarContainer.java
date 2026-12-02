@@ -1063,7 +1063,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawableIsScamOrVerified = true;
         }
         if (badge != null) {
-            emojiStatusDrawable2.set(badge.getDocumentId(), animated);
+            com.exteragram.messenger.badges.BadgesController.applyBadge(emojiStatusDrawable2, badge, animated);
             emojiStatusDrawable2.setParticles(true, false);
             emojiStatusDrawable2.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
             if (hasStatus && !statusIcons.isEmpty()) {

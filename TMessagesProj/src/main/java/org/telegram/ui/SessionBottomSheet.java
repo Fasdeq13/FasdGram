@@ -379,18 +379,18 @@ public class SessionBottomSheet extends BottomSheet {
                 colorKey2 = Theme.key_avatar_background2Pink;
             }
         }
-        boolean isExtera = session.app_name.toLowerCase().contains("exteragram");
-        if (isExtera) {
-            imageView.setBackground(Theme.createCircleDrawable(dp(42), ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background)));
+        boolean isFasdGram = session.app_name.toLowerCase().contains("fasdgram");
+        if (isFasdGram) {
+            imageView.setBackground(Theme.createCircleDrawable(dp(42), ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.fasd_bg_night)));
         } else {
             imageView.setBackground(new SessionCell.CircleGradientDrawable(AndroidUtilities.dp(42), Theme.getColor(colorKey), Theme.getColor(colorKey2)));
         }
-        if (animation && !isExtera) {
+        if (animation && !isFasdGram) {
             int[] colors = new int[]{0x000000, Theme.getColor(colorKey)};
             imageView.setAnimation(iconId, 50, 50, colors);
         } else {
-            var icon = ContextCompat.getDrawable(getContext(), isExtera ? R.drawable.ic_foreground : iconId).mutate();
-            if (isExtera) {
+            var icon = ContextCompat.getDrawable(getContext(), isFasdGram ? R.drawable.fasd_foreground_night : iconId).mutate();
+            if (isFasdGram) {
                 icon = new BitmapDrawable(ApplicationLoader.applicationContext.getResources(), UIUtil.drawableToBitmap(icon, dp(70), dp(70)));
             }
             imageView.setImageDrawable(icon);
